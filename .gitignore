@@ -4,6 +4,11 @@
 # Ferramental local do Claude Code (não é código do projeto)
 .claude/
 
+# Anotações devocionais pessoais — versiona só o dia-001 como exemplo
+data/notes/*
+!data/notes/.gitkeep
+!data/notes/dia-001.md
+
 # Python
 __pycache__/
 *.py[cod]
