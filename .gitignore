@@ -1,0 +1,12 @@
+# Segredos — nunca commitar (CLAUDE.md)
+.env
+
+# Ferramental local do Claude Code (não é código do projeto)
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
