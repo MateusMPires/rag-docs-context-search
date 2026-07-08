@@ -1,79 +1,80 @@
-# Context Interpretation — Busca semântica / RAG sobre devocionais
+# Context Interpretation — Semantic search / RAG over devotionals
 
-Sistema de **busca semântica** sobre minhas anotações **devocionais**: faço uma
-pergunta em linguagem natural e recupero os trechos mais relevantes **por
-significado**, não por palavra exata — trazendo **vários dias diferentes que
-compartilham o mesmo sentido**. É a base para um RAG (Retrieval-Augmented
-Generation) completo.
+A **semantic search** system over my **devotional** notes: I ask a question in
+natural language and retrieve the most relevant passages **by meaning**, not by
+exact keyword — surfacing **several different days that share the same sense**.
+It's the foundation for a full RAG (Retrieval-Augmented Generation) pipeline.
 
-Projeto de aprendizado da minha [jornada como AI Engineer](AI-Engineer-Journey.md) —
-o objetivo é sentir, na prática, embeddings movendo busca semântica de ponta a ponta.
+A learning project from my [AI Engineer journey](AI-Engineer-Journey.md) — the
+goal is to feel, in practice, embeddings driving semantic search end to end.
 
-## Por que existe
+## Why it exists
 
-Busca por palavra-chave falha quando a resposta usa outras palavras. Embeddings
-resolvem isso: transformam texto em vetores num espaço onde "coisas parecidas ficam
-perto". Perguntar *"como lidar com a ansiedade?"* deve trazer o trecho sobre
-*"não andeis ansiosos por coisa alguma"* — mesmo que a pergunta não contenha a
-palavra "ansiedade".
+Keyword search fails when the answer uses different words. Embeddings solve this:
+they turn text into vectors in a space where "similar things sit close together."
+Asking *"how do I deal with anxiety?"* should surface the passage about
+*"do not be anxious about anything"* — even if the question never contains the
+word "anxiety."
 
-Princípio que guia o projeto: **dado vem do sistema, linguagem vem do LLM.** O LLM
-nunca recebe vetores — recebe texto. Vetores só servem para *encontrar* o texto certo.
+Guiding principle of the project: **data comes from the system, language comes
+from the LLM.** The LLM never receives vectors — it receives text. Vectors only
+serve to *find* the right text.
 
-## Como funciona
+## How it works
 
-O sistema tem duas fases:
+The system has two phases:
 
-**1. Indexação (offline — `python src/index.py`)**
-1. Carrega as devocionais (`data/notes/`, arquivos `.md` com frontmatter `dia`/`data`).
-2. Quebra cada uma em pedaços (chunking — hoje: 1 dia = 1 chunk).
-3. Embeda cada pedaço (API call ao modelo de embedding).
-4. Guarda vetor + texto + `dia`/`data` no pgvector (Supabase), via upsert.
-5. Sincroniza: remove vetores de devocionais que não existem mais na pasta.
+**1. Indexing (offline — `python src/index.py`)**
+1. Load the devotionals (`data/notes/`, `.md` files with `dia`/`data` frontmatter).
+2. Split each one into pieces (chunking — currently: 1 day = 1 chunk).
+3. Embed each piece (API call to the embedding model).
+4. Store vector + text + `dia`/`data` in pgvector (Supabase), via upsert.
+5. Sync: remove vectors of devotionals that no longer exist in the folder.
 
-**2. Consulta (por pergunta) — a construir**
-1. Embeda a pergunta (API call ao modelo de embedding).
-2. Busca por similaridade de cosseno no pgvector.
-3. Retorna os `k` trechos mais próximos, como texto (com `dia`/`data`), por score.
+**2. Query (per question) — to be built**
+1. Embed the question (API call to the embedding model).
+2. Search by cosine similarity in pgvector.
+3. Return the `k` closest passages, as text (with `dia`/`data`), by score.
 
 ## Stack
 
-- **Python** — scripts de indexação e consulta.
-- **pgvector no Supabase** — banco vetorial (conexão direta via connection string).
-- **Modelo de embedding** — OpenAI `text-embedding-3-small` (1536 dims).
+- **Python** — indexing and query scripts.
+- **pgvector on Supabase** — vector database (direct connection via connection string).
+- **Embedding model** — OpenAI `text-embedding-3-small` (1536 dims).
 
-## Estrutura
+## Structure
 
 ```
 .
-├── CLAUDE.md                      # convenções do projeto (regras permanentes)
+├── CLAUDE.md                      # project conventions (permanent rules)
 ├── specs/
-│   ├── indexacao.md               # spec da indexação (o quê + critério de aceite)
-│   └── consulta-semantica.md      # spec da consulta
+│   ├── indexacao.md               # indexing spec (what + acceptance criteria)
+│   └── consulta-semantica.md      # query spec
 ├── src/
-│   ├── config.py                  # parâmetros (modelo, chunk, top_k, tabela) + segredos do .env
-│   ├── notes.py                   # ler .md, parsear frontmatter, chunking
-│   ├── db.py                      # conexão pgvector, schema, upsert, sync
-│   └── index.py                   # script da indexação (Fase 1)
-├── data/notes/                    # as devocionais a indexar (.md)
-├── tests/                         # testes do determinístico (parsing/chunking)
-└── evals/                         # golden set + medição de qualidade (a construir)
+│   ├── config.py                  # parameters (model, chunk, top_k, table) + secrets from .env
+│   ├── notes.py                   # read .md, parse frontmatter, chunking
+│   ├── db.py                      # pgvector connection, schema, upsert, sync
+│   └── index.py                   # indexing script (Phase 1)
+├── data/notes/                    # the devotionals to index (.md)
+├── tests/                         # tests for the deterministic parts (parsing/chunking)
+└── evals/                         # golden set + quality measurement (to be built)
 ```
 
-## Como medir qualidade (evals)
+## How quality is measured (evals)
 
-A busca é probabilística, então a qualidade se mede com um **golden set**: um conjunto
-de perguntas com o trecho que *deveria* aparecer. O eval roda as perguntas pela consulta
-e calcula, por exemplo, recall@3 (com que frequência o trecho certo aparece no top-3).
-É o que transforma "achismo" em número — e o número guia cada ajuste de parâmetro.
+Search is probabilistic, so quality is measured with a **golden set**: a set of
+questions paired with the passage that *should* show up. The eval runs the
+questions through the query and computes, for example, recall@3 (how often the
+right passage appears in the top-3). It's what turns "gut feeling" into a number
+— and the number guides every parameter tweak.
 
 ## Status
 
-🚧 Em construção. **Fase 1 (Indexação) concluída.** Fase atual: consulta (Fase 2).
+🚧 Under construction. **Phase 1 (Indexing) done.** Current phase: query (Phase 2).
 
-- [x] Convenções (`CLAUDE.md`) e specs (indexação + consulta)
-- [x] Parâmetros decididos (`text-embedding-3-small`/1536, chunk = 1 dia, `k=3`)
-- [x] Indexação: devocionais → chunks → vetores no pgvector (com sync)
-- [ ] Consulta: pergunta → trechos mais relevantes (`src/query.py`)
-- [ ] Suíte de evals (golden set + recall@k)
-- [ ] RAG completo (plugar o LLM para redigir a resposta final)
+- [x] Conventions (`CLAUDE.md`) and specs (indexing + query)
+- [x] Parameters decided (`text-embedding-3-small`/1536, chunk = 1 day, `k=3`)
+- [x] Indexing: devotionals → chunks → vectors in pgvector (with sync)
+- [ ] Query: question → most relevant passages (`src/query.py`)
+- [ ] Eval suite (golden set + recall@k)
+- [ ] Full RAG (plug in the LLM to write the final answer)
