@@ -49,16 +49,83 @@ The system has two phases:
 ├── CLAUDE.md                      # project conventions (permanent rules)
 ├── specs/
 │   ├── indexacao.md               # indexing spec (what + acceptance criteria)
-│   └── consulta-semantica.md      # query spec
+│   ├── consulta-semantica.md      # query spec
+│   └── servidor-mcp.md            # MCP server spec
 ├── src/
 │   ├── config.py                  # parameters (model, chunk, top_k, table) + secrets from .env
 │   ├── notes.py                   # read .md, parse frontmatter, chunking
 │   ├── db.py                      # pgvector connection, schema, upsert, sync
-│   └── index.py                   # indexing script (Phase 1)
+│   ├── index.py                   # indexing script (Phase 1)
+│   ├── query.py                   # semantic query (Phase 2)
+│   └── mcp_server.py              # MCP server exposing the search as a tool
 ├── data/notes/                    # the devotionals to index (.md)
 ├── tests/                         # tests for the deterministic parts (parsing/chunking)
 └── evals/                         # golden set + quality measurement (to be built)
 ```
+
+## Using via MCP
+
+The semantic search is also exposed as an **MCP tool**, so any MCP client
+(Claude Code, Claude Desktop, an agent) can query the devotionals in natural
+language. The server only *retrieves* — the client's LLM writes the answer.
+Spec: [`specs/servidor-mcp.md`](specs/servidor-mcp.md).
+
+**Tool:** `buscar_devocionais(pergunta: str, k: int = 3)`
+
+- `pergunta`: the question (non-empty). `k`: 1 to `MCP_K_MAX` (10); default `TOP_K`.
+- Returns a list sorted by `score` (desc), each item with `dia`, `data`, `trecho`
+  and `score` (cosine similarity, 3 decimals). Text only, never vectors.
+- Results are not cut by `SCORE_MIN`; the tool description tells the client that
+  scores below it are weak matches.
+- Errors (empty question, `k` out of range, DB or embeddings failure) come back as
+  short messages — no stack trace, connection string or key.
+
+**Requirements:** Python 3.10+ (the `mcp` SDK 2.x; the project venv uses 3.12).
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+```
+
+**Run / inspect:**
+
+```bash
+.venv/bin/python src/mcp_server.py          # stdio server (a client starts it)
+.venv/bin/mcp dev src/mcp_server.py         # MCP Inspector in the browser
+```
+
+**Connect to Claude Code** (absolute paths, and the venv's `python`):
+
+```bash
+claude mcp add devocionais -- /abs/path/.venv/bin/python /abs/path/src/mcp_server.py
+```
+
+Then, in a new Claude Code session in this folder, ask something like
+*"O que eu já refleti sobre ansiedade nos meus devocionais?"* — Claude calls
+`buscar_devocionais` and cites the `dia`/`data` of the passages it used.
+
+**Example** — a real call (`k=1`, trecho truncated; only `dia-001` is public in
+this repo, the other devotionals are personal and git-ignored):
+
+```text
+buscar_devocionais(pergunta="como lidar com a ansiedade?", k=1)
+```
+
+```json
+[
+  {
+    "dia": 1,
+    "data": "2026-01-01",
+    "trecho": "**Versículo:** \"Não andeis ansiosos por coisa alguma; antes, em tudo, sejam os vossos pedidos conhecidos diante de Deus pela oração e súplica, com ações de graç…",
+    "score": 0.524
+  }
+]
+```
+
+In a real Claude Code session, the question *"O que eu já refleti sobre medo nos
+meus devocionais?"* made Claude call `buscar_devocionais` twice on its own (two
+phrasings, `k=8` and `k=5`), cite `dia`/`data` for every passage it used, and
+discard two weak matches it judged off-topic.
 
 ## How quality is measured (evals)
 

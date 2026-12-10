@@ -29,6 +29,9 @@ CHUNK_OVERLAP = 50
 # --- Consulta ---
 TOP_K = 3              # quantos trechos retornar (recall@k mede isso)
 
+# --- Servidor MCP (specs/servidor-mcp.md) ---
+MCP_K_MAX = 10         # teto de k aceito pela tool buscar_devocionais
+
 # --- Resposta RAG (LLM escreve a linguagem; o dado vem da busca) ---
 # O LLM só sintetiza os trechos recuperados — nunca inventa fato/número/versículo.
 LLM_MODEL = "gpt-4o-mini"
