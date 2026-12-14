@@ -1,5 +1,12 @@
-{"pergunta": "Me retorne versículos de quando estou ansioso", "trecho_esperado": "não andeis ansiosos"}
-{"pergunta": "como ter paz quando estou preocupado com o futuro?", "trecho_esperado": "não andeis ansiosos"}
-{"pergunta": "Me fale versículos e insights sobre o tema medo", "trecho_esperado": "vale da sombra da morte"}
-{"pergunta": "como ter coragem diante do que me assusta?", "trecho_esperado": "vale da sombra da morte"}
-{"pergunta": "Me mostre momentos em que eu agradeci por algo", "trecho_esperado": "disfarçado de rotina"}
+{"pergunta": "Me retorne versículos de quando estou ansioso", "trecho_esperado": "não andeis ansiosos", "dias_relevantes": [1, 99, 325, 339]}
+{"pergunta": "como ter paz quando estou preocupado com o futuro?", "trecho_esperado": "não andeis ansiosos", "dias_relevantes": [1, 99, 249, 325, 339]}
+{"pergunta": "Me fale versículos e insights sobre o tema medo", "trecho_esperado": "vale da sombra da morte", "dias_relevantes": [2, 33, 99, 249]}
+{"pergunta": "como ter coragem diante do que me assusta?", "trecho_esperado": "vale da sombra da morte", "dias_relevantes": [2, 33, 99, 249]}
+{"pergunta": "Me mostre momentos em que eu agradeci por algo", "trecho_esperado": "disfarçado de rotina", "dias_relevantes": [3, 36, 66, 339]}
+{"pergunta": "como vencer o pecado que insiste em me dominar?", "dias_relevantes": [160, 162, 244, 335]}
+{"pergunta": "qual a diferença entre me arrepender de verdade e só sentir culpa?", "dias_relevantes": [335]}
+{"pergunta": "o que aprendi sobre dinheiro e generosidade?", "dias_relevantes": [36, 99, 166]}
+{"pergunta": "quando senti que Deus me ama mesmo com as minhas falhas?", "dias_relevantes": [162, 166, 244, 249]}
+{"pergunta": "orações que fiz pela minha família e pela minha casa", "dias_relevantes": [70, 99, 339]}
+{"pergunta": "Deus está me chamando para algo maior? o que faço com esse chamado?", "dias_relevantes": [33, 99, 248, 249]}
+{"pergunta": "por que Deus permite que eu passe por sofrimento?", "dias_relevantes": [162, 248, 325]}
