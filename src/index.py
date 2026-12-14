@@ -70,8 +70,8 @@ def main() -> None:
         else:
             print("Nada mudou — nenhum embedding necessário.")
 
-        # Sync: remove vetores de devocionais que não existem mais na pasta.
-        removed = db.prune_missing(conn, {dev.note_path for dev in devocionais})
+        # Sync: remove vetores de notas apagadas e chunks que a nota não tem mais.
+        removed = db.prune_stale(conn, {(c.note_path, c.chunk_index) for c in chunks})
         total = db.count_rows(conn)
     finally:
         conn.close()

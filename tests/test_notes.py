@@ -62,3 +62,44 @@ def test_chunk_signature_muda_quando_metadado_muda():
     novo_dia = notes.Chunk("dia-012.md", 13, "2026-02-03", 0, "mesmo corpo")
     assert notes.chunk_signature(base) != notes.chunk_signature(nova_data)
     assert notes.chunk_signature(base) != notes.chunk_signature(novo_dia)
+
+
+# --- by_size: blocos até CHUNK_SIZE palavras (specs/eval-precisao.md) ---------
+
+
+def _palavras(n, tag):
+    return " ".join(f"{tag}{i}" for i in range(n))
+
+
+def test_split_blocks_junta_blocos_ate_o_limite():
+    texto = "\n\n".join([_palavras(40, "a"), _palavras(50, "b"), _palavras(40, "c")])
+    chunks = notes.split_blocks(texto, max_words=100)
+    assert [len(c.split()) for c in chunks] == [90, 40]
+
+
+def test_split_blocks_nao_corta_bloco_maior_que_o_limite():
+    grande = _palavras(150, "g")
+    chunks = notes.split_blocks("\n\n".join([_palavras(10, "a"), grande, _palavras(10, "b")]), 100)
+    assert chunks == [_palavras(10, "a"), grande, _palavras(10, "b")]
+
+
+def test_split_blocks_preserva_o_texto_inteiro():
+    texto = "**Leitura:** Sl 1\n\nbloco um\n> \"verso\"\n\n  \n\nbloco dois"
+    chunks = notes.split_blocks(texto, max_words=3)
+    assert "\n\n".join(chunks) == "**Leitura:** Sl 1\n\nbloco um\n> \"verso\"\n\nbloco dois"
+
+
+def test_chunk_by_size_numera_chunks_e_mantem_metadados(monkeypatch):
+    monkeypatch.setattr(notes.config, "CHUNK_STRATEGY", "by_size")
+    monkeypatch.setattr(notes.config, "CHUNK_SIZE", 5)
+    dev = notes.Devocional("dia-012.md", 12, "2026-02-03", "um dois três\n\nquatro cinco seis")
+    chunks = notes.chunk_devocional(dev)
+    assert [c.chunk_index for c in chunks] == [0, 1]
+    assert all(c.dia == 12 and c.data == "2026-02-03" for c in chunks)
+
+
+def test_chunk_by_size_dia_curto_vira_um_chunk(monkeypatch):
+    monkeypatch.setattr(notes.config, "CHUNK_STRATEGY", "by_size")
+    monkeypatch.setattr(notes.config, "CHUNK_SIZE", 120)
+    dev = notes.Devocional("dia-002.md", 2, "2026-01-02", "versículo\n\nreflexão curta")
+    assert len(notes.chunk_devocional(dev)) == 1

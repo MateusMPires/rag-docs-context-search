@@ -80,17 +80,24 @@ def upsert_chunk(conn: psycopg.Connection, chunk, embedding, signature, model) -
     conn.commit()
 
 
-def prune_missing(conn: psycopg.Connection, existing_note_paths) -> int:
-    """Remove vetores cujas notas não existem mais — banco vira espelho da pasta.
+def prune_stale(conn: psycopg.Connection, existing_keys) -> int:
+    """Remove linhas cujo (note_path, chunk_index) não existe mais — banco vira espelho da pasta.
 
+    Cobre nota apagada/renomeada e nota que passou a ter menos chunks (by_size).
     Retorna quantas linhas foram removidas.
     """
-    paths = list(existing_note_paths)
+    keys = list(existing_keys)
     with conn.cursor() as cur:
-        if paths:
+        if keys:
             cur.execute(
-                f"DELETE FROM {config.TABLE_NAME} WHERE note_path <> ALL(%s);",
-                (paths,),
+                f"""
+                DELETE FROM {config.TABLE_NAME} t
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM unnest(%s::text[], %s::int[]) AS k(note_path, chunk_index)
+                    WHERE k.note_path = t.note_path AND k.chunk_index = t.chunk_index
+                );
+                """,
+                ([p for p, _ in keys], [i for _, i in keys]),
             )
         else:  # pasta vazia: limpa tudo
             cur.execute(f"DELETE FROM {config.TABLE_NAME};")

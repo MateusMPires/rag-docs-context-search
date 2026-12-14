@@ -21,10 +21,11 @@ EMBEDDING_DIM = 1536  # dimensão do modelo; casa com a coluna vector(1536)
 
 # --- Chunking ---
 # "per_day": cada devocional (dia) vira 1 chunk = 1 vetor. Começo simples.
-# Trocar para "by_size" (CHUNK_SIZE/OVERLAP) quando o recall@3 das evals pedir.
+# "by_size": corta nas linhas em branco (blocos versículo + comentário) e junta blocos
+#   consecutivos até CHUNK_SIZE palavras; bloco maior que isso fica inteiro. Sem overlap:
+#   o corte cai entre blocos, nunca no meio de um. Decisão por eval: specs/eval-precisao.md.
 CHUNK_STRATEGY = "per_day"
-CHUNK_SIZE = 500       # usado só na estratégia by_size (a calibrar via evals)
-CHUNK_OVERLAP = 50
+CHUNK_SIZE = 120       # palavras; usado só no by_size. Fixado antes de medir (não calibrar no golden set).
 
 # --- Consulta ---
 TOP_K = 3              # quantos trechos retornar (recall@k mede isso)
@@ -41,7 +42,11 @@ LLM_MAX_TOKENS = 500    # teto da resposta em linguagem natural
 SCORE_MIN = 0.25
 
 # --- Banco ---
-TABLE_NAME = "devocionais_chunks"
+# Uma tabela por estratégia: medir uma não apaga o índice da outra.
+TABLE_NAME = {
+    "per_day": "devocionais_chunks",
+    "by_size": "devocionais_chunks_by_size",
+}[CHUNK_STRATEGY]
 
 # --- Conexão / segredos (lidos do ambiente, ver .env) ---
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
